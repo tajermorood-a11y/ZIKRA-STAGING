@@ -155,3 +155,20 @@ eas build --platform android --profile preview
 ### حدود ما تم التحقق منه
 
 تمت مراجعة الإعدادات والوثائق، لكن لم يُنفّذ حتى الآن EAS native build أو اختبار OTA على جهاز. لا تعتبر التكامل مكتملاً إنتاجياً قبل نجاح هذين الاختبارين.
+
+
+### نشر حزمة OTA على Staging
+
+أضيف `stallion-cli@2.6.0` إلى أدوات التطوير؛ وهو يدعم `--custom-bundle-path` المطلوب لحزم Expo المصدّرة. بعد نجاح native build وإنشاء Bucket خاص بـ ZIKRA-STAGING:
+
+```bash
+# Android
+npx expo export:embed --platform android --dev false --reset-cache --bundle-output ./build-android/index.android.bundle --assets-dest ./build-android --bytecode
+npx stallion publish-bundle --upload-path=<ORG>/<PROJECT>/<BUCKET> --platform=android --release-note="ZIKRA staging test" --custom-bundle-path=build-android
+
+# iOS
+npx expo export:embed --platform ios --dev false --reset-cache --bundle-output ./build-ios/main.jsbundle --assets-dest ./build-ios --bytecode
+npx stallion publish-bundle --upload-path=<ORG>/<PROJECT>/<BUCKET> --platform=ios --release-note="ZIKRA staging test" --custom-bundle-path=build-ios
+```
+
+استبدل مسار الرفع بمسار الـ Bucket الفعلي في Stallion Console. لا تنفذ أوامر النشر قبل بناء نسخة native مفعّل فيها Stallion، ولا ترفع إلى Bucket الإنتاج.
