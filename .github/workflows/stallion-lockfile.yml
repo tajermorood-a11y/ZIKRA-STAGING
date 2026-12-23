@@ -1,0 +1,40 @@
+name: Generate npm lockfile (Staging)
+
+on:
+  push:
+    branches:
+      - feat/stallion-ota-staging
+    paths:
+      - "ZIKRA-STAGING/zikra/package.json"
+      - ".github/workflows/stallion-lockfile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/stallion-ota-staging
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Generate package-lock.json
+        working-directory: ZIKRA-STAGING/zikra
+        run: npm install --package-lock-only --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ZIKRA-STAGING/zikra/package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already up to date."
+          else
+            git commit -m "chore(ota): generate npm lockfile for staging"
+            git push origin HEAD:feat/stallion-ota-staging
+          fi
