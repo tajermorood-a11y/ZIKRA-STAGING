@@ -109,3 +109,49 @@ eas build -p android --profile preview
 
 ## تحديثات المهام الخمس
 راجع `CHANGES.md` للملفات المعدّلة، وخطوات نشر دالة `zikra-avatar`، والـ migration المقترح لعمود `profiles.avatar_url` (غير مطبَّق)، وتقرير الاختبارات وما لم يُختبر.
+
+
+## Stallion OTA (Staging only)
+
+تم تجهيز تكامل Stallion على فرع staging باستخدام:
+- `react-native-stallion@2.3.0`
+- `expo-stallion-plugin@1.0.4`
+
+يعتمد التطبيق على Expo Router؛ لذلك تتم تهيئة Stallion عبر Expo config plugin أثناء Prebuild، ولا نلفّ `app/_layout.jsx` بـ `withStallion` لأنه ملف تخطيط/Route وليس مدخل التطبيق الجذري. إعداد `app.config.js` يحافظ على إعدادات `app.json` الحالية ويضيف plugin فقط عند توفر متغيرات البيئة.
+
+### إعداد بيانات Stallion
+
+1. أنشئ مشروعاً مستقلاً في Stallion باسم ZIKRA-STAGING، ولا تستخدم مشروع الإنتاج.
+2. أضف المتغيرين التاليين إلى بيئة EAS الخاصة ببناء staging:
+   - `STALLION_PROJECT_ID`: معرّف مشروع staging.
+   - `STALLION_APP_TOKEN`: App Token الخاص بالتطبيق، ويجب أن يبدأ بـ `spb_`.
+3. إذا فعّلت Bundle Signing، أضف `STALLION_PUBLIC_SIGNING_KEY` (المفتاح العام بصيغة Base64). لا تضع المفتاح الخاص في التطبيق أو المستودع.
+4. لا تحفظ أي قيم فعلية في GitHub أو ملفات committed. استخدم EAS Environment/Secrets أو متغيرات محلية غير متتبعة.
+
+القالب المحلي موجود في `.env.stallion.example`. انسخه إلى ملف بيئة محلي غير متتبّع واملأه بالقيم الصحيحة.
+
+### التحقق والبناء
+
+من مجلد `ZIKRA-STAGING/zikra`:
+
+```bash
+npm install --legacy-peer-deps
+npm run stallion:check
+npm run stallion:prebuild
+```
+
+بعد إعداد متغيرات EAS، أنشئ build تجريبياً جديداً (لا يمكن تفعيل Stallion على نسخ APK/IPA القديمة دون إعادة بناء native):
+
+```bash
+eas build --platform android --profile preview
+```
+
+ثم اختبر التحديث OTA والرجوع إلى إصدار سابق على جهاز فعلي قبل اعتماد iOS أو الإنتاج. لا تنشر أي bundle إلى production من هذا الفرع.
+
+### توليد Lockfile
+
+لم يكن في المستودع أي lockfile عند بدء العمل. أُضيف GitHub Actions workflow على هذا الفرع فقط لتوليد `package-lock.json` باستخدام npm مع `--legacy-peer-deps` بعد تحديث `package.json`، ثم حفظه على الفرع. إذا كانت صلاحيات GitHub Actions لا تسمح بالـ push، شغّل أوامر التثبيت أعلاه محلياً ثم ارفع `package-lock.json` إلى هذا الفرع.
+
+### حدود ما تم التحقق منه
+
+تمت مراجعة الإعدادات والوثائق، لكن لم يُنفّذ حتى الآن EAS native build أو اختبار OTA على جهاز. لا تعتبر التكامل مكتملاً إنتاجياً قبل نجاح هذين الاختبارين.
