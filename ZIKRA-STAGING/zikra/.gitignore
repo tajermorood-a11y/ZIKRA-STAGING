@@ -1,0 +1,12 @@
+# Local environment files and credentials
+.env
+.env.*
+!.env.stallion.example
+*.pem
+*.p12
+*.mobileprovision
+
+# Expo / native build outputs
+.expo/
+android/
+ios/
